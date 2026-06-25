@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毕业典礼 - 学生互动端</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js"></script>
+    <style>
+        /* ==================== 配置区开始 - 代码小白请修改这里 ==================== */
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #ec4899;
+            --accent-color: #f59e0b;
+            --bg-color: #0f172a;
+            --text-color: #ffffff;
+            --main-font: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+        }
+        /* ==================== 配置区结束 ==================== */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--main-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.7;
+            font-size: 0.95rem;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-title span {
+            font-size: 1.5rem;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+        
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+        
+        .input-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .file-upload {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-upload:hover {
+            border-color: var(--primary-color);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        .file-upload-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        
+        .file-upload-text {
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+        
+        .file-upload input {
+            display: none;
+        }
+        
+        .preview-img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        .status.success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #4ade80;
+            display: block;
+        }
+        
+        .status.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #f87171;
+            display: block;
+        }
+        
+        .status.info {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+            display: block;
+        }
+        
+        .tips {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        
+        .tips-title {
+            font-weight: bold;
+            color: #fbbf24;
+            margin-bottom: 8px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .progress-bar.active {
+            display: block;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .char-count {
+            text-align: right;
+            font-size: 0.8rem;
+            opacity: 0.5;
+            margin-top: 5px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            opacity: 0.5;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 上海市西郊学校毕业典礼</h1>
+            <p>发送弹幕 · 上传照片 · 留下青春回忆</p>
+        </div>
+        
+        <!-- 发送弹幕卡片 -->
+        <div class="card">
+            <div class="card-title">
+                <span>💬</span> 发送弹幕
+            </div>
+            <div class="input-group">
+                <label>你的昵称</label>
+                <input type="text" id="nickname" placeholder="请输入你的昵称（可选）" maxlength="10">
+            </div>
+            <div class="input-group">
+                <label>弹幕内容</label>
+                <textarea id="danmuContent" placeholder="写下你想说的话..." maxlength="50"></textarea>
+                <div class="char-count"><span id="charCount">0</span>/50</div>
+            </div>
+            <button class="btn btn-primary" id="sendDanmuBtn" onclick="sendDanmu()">
+                <span>🚀</span> 发送到大屏幕
+            </button>
+            <div class="status" id="danmuStatus"></div>
+        </div>
+        
+        <!-- 上传照片卡片 -->
+        <div class="card">
+            <div class="card-title">
+                <span>📸</span> 上传照片
+            </div>
+            <div class="file-upload" onclick="document.getElementById('photoFile').click()">
+                <div class="file-upload-icon">🖼️</div>
+                <div class="file-upload-text">点击选择照片（最大5MB）</div>
+                <input type="file" id="photoFile" accept="image/*" onchange="previewPhoto(event)">
+            </div>
+            <img id="photoPreview" class="preview-img">
+            <div class="progress-bar" id="uploadProgress">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <button class="btn btn-primary" id="uploadPhotoBtn" onclick="uploadPhoto()" disabled>
+                <span>☁️</span> 上传照片
+            </button>
+            <div class="status" id="photoStatus"></div>
+        </div>
+        
+        <div class="tips">
+            <div class="tips-title">💡 使用说明</div>
+            1. 发送的弹幕和照片需要老师审核后才会显示在大屏幕上<br>
+            2. 请发送文明、积极的内容哦<br>
+            3. 照片建议选择清晰的毕业照或集体照<br>
+            4. 支持 JPG、PNG 格式，单张不超过 5MB
+        </div>
+        
+        <div class="footer">
+            上海市西郊学校 2026届中学毕业典礼 · 青春不散场
+        </div>
+    </div>
+
+    <script>
+        // ============== 【腾讯云开发配置 - 已自动配置完成】==============
+        const CLOUDBASE_CONFIG = {
+            env: "graduation-d7g1sqnd5ddc7dc9c",      // 已配置完成
+            region: "ap-shanghai"                      // 环境所在地域，上海
+        };
+        // ======================== 配置区结束 ========================
+        
+        // 敏感词过滤
+        const SENSITIVE_WORDS = ['敏感词1', '敏感词2', '敏感词3'];
+        
+        let cloudbaseApp = null;
+        let selectedFile = null;
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initCloudBase();
+            
+            // 字数统计
+            document.getElementById('danmuContent').addEventListener('input', function() {
+                document.getElementById('charCount').textContent = this.value.length;
+            });
+        });
+        
+        // 初始化腾讯云开发
+        function initCloudBase() {
+            if (CLOUDBASE_CONFIG.env === '你的环境ID') {
+                showStatus('danmuStatus', '演示模式 - 请先配置腾讯云开发', 'info');
+                showStatus('photoStatus', '演示模式 - 请先配置腾讯云开发', 'info');
+                return;
+            }
+            
+            try {
+                cloudbaseApp = cloudbase.init({
+                    env: CLOUDBASE_CONFIG.env,
+                    region: CLOUDBASE_CONFIG.region
+                });
+                
+                const auth = cloudbaseApp.auth({ persistence: 'local' });
+                auth.anonymousAuthProvider().signIn().then(() => {
+                    console.log('✅ 腾讯云开发连接成功');
+                }).catch(e => {
+                    console.error('云开发登录失败:', e);
+                    showStatus('danmuStatus', '云开发连接失败，请检查配置', 'error');
+                });
+                
+            } catch (e) {
+                console.error('云开发初始化失败:', e);
+            }
+        }
+        
+        // 预览照片
+        function previewPhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 5 * 1024 * 1024) {
+                showStatus('photoStatus', '照片大小不能超过5MB', 'error');
+                return;
+            }
+            
+            selectedFile = file;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('photoPreview');
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+            
+            document.getElementById('uploadPhotoBtn').disabled = false;
+        }
+        
+        // 发送弹幕
+        async function sendDanmu() {
+            const content = document.getElementById('danmuContent').value.trim();
+            const nickname = document.getElementById('nickname').value.trim() || '匿名同学';
+            
+            if (!content) {
+                showStatus('danmuStatus', '请输入弹幕内容', 'error');
+                return;
+            }
+            
+            // 敏感词检测
+            for (let word of SENSITIVE_WORDS) {
+                if (content.includes(word)) {
+                    showStatus('danmuStatus', '内容包含敏感词，请修改后重试', 'error');
+                    return;
+                }
+            }
+            
+            const btn = document.getElementById('sendDanmuBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> 发送中...';
+            
+            try {
+                const db = cloudbaseApp.database();
+                await db.collection('barrages').add({
+                    content: content,
+                    nickname: nickname,
+                    status: 'pending',
+                    createTime: new Date().getTime(),
+                    displayed: false
+                });
+                
+                showStatus('danmuStatus', '发送成功！等待老师审核后显示', 'success');
+                document.getElementById('danmuContent').value = '';
+                document.getElementById('charCount').textContent = '0';
+                
+            } catch (e) {
+                console.error('发送失败:', e);
+                showStatus('danmuStatus', '发送失败，请重试', 'error');
+            }
+            
+            btn.disabled = false;
+            btn.innerHTML = '<span>🚀</span> 发送到大屏幕';
+        }
+        
+        // 上传照片
+        async function uploadPhoto() {
+            if (!selectedFile) {
+                showStatus('photoStatus', '请先选择照片', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('uploadPhotoBtn');
+            const progressBar = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('progressFill');
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> 上传中...';
+            progressBar.classList.add('active');
+            
+            try {
+                // 上传到云存储
+                const result = await cloudbaseApp.uploadFile({
+                    cloudPath: `photos/${Date.now()}_${selectedFile.name}`,
+                    filePath: selectedFile,
+                    onUploadProgress: (progress) => {
+                        const percent = Math.round(progress.loaded / progress.total * 100);
+                        progressFill.style.width = percent + '%';
+                    }
+                });
+                
+                // 获取临时访问链接
+                const fileID = result.fileID;
+                const tempUrlResult = await cloudbaseApp.getTempFileURL({
+                    fileList: [fileID]
+                });
+                const photoUrl = tempUrlResult.fileList[0].tempFileURL;
+                
+                // 保存到数据库
+                const db = cloudbaseApp.database();
+                await db.collection('photos').add({
+                    fileID: fileID,
+                    url: photoUrl,
+                    filename: selectedFile.name,
+                    status: 'pending',
+                    createTime: new Date().getTime()
+                });
+                
+                showStatus('photoStatus', '上传成功！等待老师审核后显示', 'success');
+                
+                // 重置
+                document.getElementById('photoPreview').style.display = 'none';
+                document.getElementById('photoFile').value = '';
+                selectedFile = null;
+                progressFill.style.width = '0%';
+                progressBar.classList.remove('active');
+                
+            } catch (e) {
+                console.error('上传失败:', e);
+                showStatus('photoStatus', '上传失败，请重试', 'error');
+                progressBar.classList.remove('active');
+            }
+            
+            btn.disabled = false;
+            btn.innerHTML = '<span>☁️</span> 上传照片';
+        }
+        
+        // 显示状态
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.className = 'status ' + type;
+            element.textContent = message;
+            
+            setTimeout(() => {
+                element.className = 'status';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

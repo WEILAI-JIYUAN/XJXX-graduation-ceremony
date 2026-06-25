@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毕业典礼 - 老师审核后台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js"></script>
+    <style>
+        /* ==================== 配置区开始 - 代码小白请修改这里 ==================== */
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #ec4899;
+            --accent-color: #f59e0b;
+            --success-color: #22c55e;
+            --danger-color: #ef4444;
+            --bg-color: #0f172a;
+            --text-color: #ffffff;
+            --main-font: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+        }
+        /* ==================== 配置区结束 ==================== */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--main-font);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.7;
+            font-size: 0.95rem;
+        }
+        
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+        
+        .stat-pending .stat-number {
+            color: #fbbf24;
+        }
+        
+        .stat-approved .stat-number {
+            color: #4ade80;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .tab-btn.active:hover {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-success:hover,
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .list-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 400px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+        
+        .item-card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .item-content {
+            flex: 1;
+        }
+        
+        .item-text {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+        
+        .item-meta {
+            font-size: 0.85rem;
+            opacity: 0.6;
+        }
+        
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .item-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .item-btn.approve {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+        
+        .item-btn.reject {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .item-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .photo-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+        
+        .photo-preview:hover {
+            transform: scale(1.1);
+            transition: transform 0.3s;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+        
+        .badge-pending {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+        
+        .badge-approved {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        .status.success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #4ade80;
+            display: block;
+        }
+        
+        .status.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #f87171;
+            display: block;
+        }
+        
+        .status.info {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+            display: block;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .image-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            cursor: pointer;
+        }
+        
+        .image-modal.active {
+            display: flex;
+        }
+        
+        .image-modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+        }
+        
+        .refresh-btn {
+            margin-left: auto;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .item-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .item-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 毕业典礼 - 老师审核后台</h1>
+            <p>审核学生发送的弹幕和照片，通过后显示在大屏幕</p>
+        </div>
+        
+        <div class="status" id="globalStatus"></div>
+        
+        <!-- 统计数据 -->
+        <div class="stats-bar">
+            <div class="stat-card stat-pending">
+                <div class="stat-number" id="pendingDanmuCount">0</div>
+                <div class="stat-label">待审核弹幕</div>
+            </div>
+            <div class="stat-card stat-approved">
+                <div class="stat-number" id="approvedDanmuCount">0</div>
+                <div class="stat-label">已通过弹幕</div>
+            </div>
+            <div class="stat-card stat-pending">
+                <div class="stat-number" id="pendingPhotoCount">0</div>
+                <div class="stat-label">待审核照片</div>
+            </div>
+            <div class="stat-card stat-approved">
+                <div class="stat-number" id="approvedPhotoCount">0</div>
+                <div class="stat-label">已通过照片</div>
+            </div>
+        </div>
+        
+        <!-- 标签页 -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('danmu')">💬 弹幕审核</button>
+            <button class="tab-btn" onclick="switchTab('photo')">📸 照片审核</button>
+            <button class="btn refresh-btn" onclick="refreshData()">🔄 刷新</button>
+        </div>
+        
+        <!-- 弹幕审核 -->
+        <div class="tab-content active" id="danmuTab">
+            <div class="action-bar">
+                <button class="btn btn-success" onclick="approveAllDanmu()" id="approveAllDanmuBtn" disabled>
+                    ✅ 一键通过全部弹幕
+                </button>
+            </div>
+            <div class="list-container" id="danmuList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">💬</div>
+                    <div>暂无待审核的弹幕</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 照片审核 -->
+        <div class="tab-content" id="photoTab">
+            <div class="action-bar">
+                <button class="btn btn-success" onclick="approveAllPhotos()" id="approveAllPhotoBtn" disabled>
+                    ✅ 一键通过全部照片
+                </button>
+            </div>
+            <div class="list-container" id="photoList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📸</div>
+                    <div>暂无待审核的照片</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 图片放大查看 -->
+    <div class="image-modal" id="imageModal" onclick="closeImageModal()">
+        <img id="modalImage" src="" alt="大图预览">
+    </div>
+
+    <script>
+        // ============== 【腾讯云开发配置 - 已自动配置完成】==============
+        const CLOUDBASE_CONFIG = {
+            env: "graduation-d7g1sqnd5ddc7dc9c",      // 已配置完成
+            region: "ap-shanghai"                      // 环境所在地域，上海
+        };
+        // ======================== 配置区结束 ========================
+        
+        let cloudbaseApp = null;
+        let cloudbaseDB = null;
+        let currentTab = 'danmu';
+        let pendingDanmuList = [];
+        let pendingPhotoList = [];
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initCloudBase();
+        });
+        
+        // 初始化腾讯云开发
+        function initCloudBase() {
+            if (CLOUDBASE_CONFIG.env === '你的环境ID') {
+                showStatus('演示模式 - 请先配置腾讯云开发', 'info');
+                return;
+            }
+            
+            try {
+                cloudbaseApp = cloudbase.init({
+                    env: CLOUDBASE_CONFIG.env,
+                    region: CLOUDBASE_CONFIG.region
+                });
+                
+                const auth = cloudbaseApp.auth({ persistence: 'local' });
+                auth.anonymousAuthProvider().signIn().then(() => {
+                    cloudbaseDB = cloudbaseApp.database();
+                    showStatus('✅ 腾讯云开发连接成功', 'success');
+                    loadData();
+                    startRealTimeWatch();
+                }).catch(e => {
+                    console.error('云开发登录失败:', e);
+                    showStatus('云开发连接失败，请检查配置', 'error');
+                });
+                
+            } catch (e) {
+                console.error('云开发初始化失败:', e);
+                showStatus('云开发连接失败', 'error');
+            }
+        }
+        
+        // 实时监听数据变化
+        function startRealTimeWatch() {
+            if (!cloudbaseDB) return;
+            
+            // 监听弹幕
+            cloudbaseDB.collection('barrages').where({ status: 'pending' }).watch({
+                onChange: () => loadData(),
+                onError: (error) => console.error('弹幕监听错误:', error)
+            });
+            
+            // 监听照片
+            cloudbaseDB.collection('photos').where({ status: 'pending' }).watch({
+                onChange: () => loadData(),
+                onError: (error) => console.error('照片监听错误:', error)
+            });
+        }
+        
+        // 加载数据
+        async function loadData() {
+            if (!cloudbaseDB) return;
+            
+            try {
+                // 加载待审核弹幕
+                const danmuResult = await cloudbaseDB.collection('barrages')
+                    .where({ status: 'pending' })
+                    .orderBy('createTime', 'asc')
+                    .get();
+                pendingDanmuList = danmuResult.data;
+                
+                // 加载待审核照片
+                const photoResult = await cloudbaseDB.collection('photos')
+                    .where({ status: 'pending' })
+                    .orderBy('createTime', 'asc')
+                    .get();
+                pendingPhotoList = photoResult.data;
+                
+                // 统计已通过数量
+                const approvedDanmuResult = await cloudbaseDB.collection('barrages')
+                    .where({ status: 'approved' })
+                    .count();
+                const approvedPhotoResult = await cloudbaseDB.collection('photos')
+                    .where({ status: 'approved' })
+                    .count();
+                
+                // 更新统计
+                document.getElementById('pendingDanmuCount').textContent = pendingDanmuList.length;
+                document.getElementById('pendingPhotoCount').textContent = pendingPhotoList.length;
+                document.getElementById('approvedDanmuCount').textContent = approvedDanmuResult.total;
+                document.getElementById('approvedPhotoCount').textContent = approvedPhotoResult.total;
+                
+                // 更新按钮状态
+                document.getElementById('approveAllDanmuBtn').disabled = pendingDanmuList.length === 0;
+                document.getElementById('approveAllPhotoBtn').disabled = pendingPhotoList.length === 0;
+                
+                // 渲染列表
+                renderDanmuList();
+                renderPhotoList();
+                
+            } catch (e) {
+                console.error('加载数据失败:', e);
+            }
+        }
+        
+        // 渲染弹幕列表
+        function renderDanmuList() {
+            const container = document.getElementById('danmuList');
+            
+            if (pendingDanmuList.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💬</div>
+                        <div>暂无待审核的弹幕</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = pendingDanmuList.map(item => `
+                <div class="item-card">
+                    <div class="item-content">
+                        <div class="item-text">${escapeHtml(item.content)}</div>
+                        <div class="item-meta">
+                            <span class="badge badge-pending">待审核</span>
+                            ${item.nickname || '匿名'} · ${formatTime(item.createTime)}
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="item-btn approve" onclick="approveDanmu('${item._id}')">✅ 通过</button>
+                        <button class="item-btn reject" onclick="rejectDanmu('${item._id}')">❌ 拒绝</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 渲染照片列表
+        function renderPhotoList() {
+            const container = document.getElementById('photoList');
+            
+            if (pendingPhotoList.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📸</div>
+                        <div>暂无待审核的照片</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = pendingPhotoList.map(item => `
+                <div class="item-card">
+                    <img src="${item.url}" class="photo-preview" onclick="openImageModal('${item.url}')" alt="待审核照片">
+                    <div class="item-content">
+                        <div class="item-text">${escapeHtml(item.filename || '未命名照片')}</div>
+                        <div class="item-meta">
+                            <span class="badge badge-pending">待审核</span>
+                            ${formatTime(item.createTime)}
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="item-btn approve" onclick="approvePhoto('${item._id}')">✅ 通过</button>
+                        <button class="item-btn reject" onclick="rejectPhoto('${item._id}')">❌ 拒绝</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 审核单个弹幕
+        async function approveDanmu(id) {
+            try {
+                await cloudbaseDB.collection('barrages').doc(id).update({
+                    status: 'approved'
+                });
+                showStatus('弹幕已通过审核', 'success');
+                loadData();
+            } catch (e) {
+                console.error('审核失败:', e);
+                showStatus('操作失败，请重试', 'error');
+            }
+        }
+        
+        // 拒绝单个弹幕
+        async function rejectDanmu(id) {
+            try {
+                await cloudbaseDB.collection('barrages').doc(id).update({
+                    status: 'rejected'
+                });
+                showStatus('弹幕已拒绝', 'success');
+                loadData();
+            } catch (e) {
+                console.error('操作失败:', e);
+                showStatus('操作失败，请重试', 'error');
+            }
+        }
+        
+        // 一键通过全部弹幕
+        async function approveAllDanmu() {
+            try {
+                for (let item of pendingDanmuList) {
+                    await cloudbaseDB.collection('barrages').doc(item._id).update({
+                        status: 'approved'
+                    });
+                }
+                showStatus(`已通过全部 ${pendingDanmuList.length} 条弹幕`, 'success');
+                loadData();
+            } catch (e) {
+                console.error('操作失败:', e);
+                showStatus('操作失败，请重试', 'error');
+            }
+        }
+        
+        // 审核单张照片
+        async function approvePhoto(id) {
+            try {
+                await cloudbaseDB.collection('photos').doc(id).update({
+                    status: 'approved'
+                });
+                showStatus('照片已通过审核', 'success');
+                loadData();
+            } catch (e) {
+                console.error('审核失败:', e);
+                showStatus('操作失败，请重试', 'error');
+            }
+        }
+        
+        // 拒绝单张照片
+        async function rejectPhoto(id) {
+            try {
+                await cloudbaseDB.collection('photos').doc(id).update({
+                    status: 'rejected'
+                });
+                showStatus('照片已拒绝', 'success');
+                loadData();
+            } catch (e) {
+                console.error('操作失败:', e);
+                showStatus('操作失败，请重试', 'error');
+            }
+        }
+        
+        // 一键通过全部照片
+        async function approveAllPhotos() {
+            try {
+                for (let item of pendingPhotoList) {
+                    await cloudbaseDB.collection('photos').doc(item._id).update({
+                        status: 'approved'
+                    });
+                }
+                showStatus(`已通过全部 ${pendingPhotoList.length} 张照片`, 'success');
+                loadData();
+            } catch (e) {
+                console.error('操作失败:', e);
+                showStatus('操作失败，请重试', 'error');
+            }
+        }
+        
+        // 切换标签页
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+        
+        // 刷新数据
+        function refreshData() {
+            loadData();
+            showStatus('数据已刷新', 'success');
+        }
+        
+        // 图片放大查看
+        function openImageModal(url) {
+            document.getElementById('modalImage').src = url;
+            document.getElementById('imageModal').classList.add('active');
+        }
+        
+        function closeImageModal() {
+            document.getElementById('imageModal').classList.remove('active');
+        }
+        
+        // 显示状态
+        function showStatus(message, type) {
+            const element = document.getElementById('globalStatus');
+            element.className = 'status ' + type;
+            element.textContent = message;
+            
+            setTimeout(() => {
+                element.className = 'status';
+            }, 3000);
+        }
+        
+        // 格式化时间
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return `${date.getMonth()+1}/${date.getDate()} ${date.getHours().toString().padStart(2,'0')}:${date.getMinutes().toString().padStart(2,'0')}`;
+        }
+        
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

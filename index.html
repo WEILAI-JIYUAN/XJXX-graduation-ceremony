@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>上海市西郊学校 - 毕业典礼大屏幕</title>
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js">
+    </script>
+    <style>
+        /* ==================== 配置区开始 ==================== */
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #ec4899;
+            --accent-color: #f59e0b;
+            --bg-color: #0f172a;
+            --text-color: #ffffff;
+            --main-font: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            --title-font: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            --danmu-speed: 15s;
+            --danmu-font-size: 26px;
+            --photo-interval: 5000;
+            --music-volume: 0.3;
+        }
+        /* ==================== 配置区结束 ==================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--main-font);
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 音乐播放提示层 */
+        .music-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            cursor: pointer;
+            transition: opacity 0.5s ease;
+        }
+        .music-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .music-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+        .music-text {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .music-hint {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 0.5;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* 背景装饰 */
+        .bg-decoration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+        @keyframes twinkle {
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* 标题区域 */
+        .title-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 18px 0;
+            position: relative;
+            z-index: 10;
+            gap: 25px;
+            flex-shrink: 0;
+        }
+        .school-logo {
+            height: 4.55rem;
+            width: auto;
+            object-fit: contain;
+            vertical-align: middle;
+        }
+        .title-text {
+            font-family: var(--title-font);
+            font-size: 3.25rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+            white-space: nowrap;
+        }
+
+        /* 弹幕区域 */
+        .danmu-container {
+            height: 140px;
+            position: relative;
+            overflow: hidden;
+            z-index: 20;
+            flex-shrink: 0;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            margin: 5px 20px;
+        }
+        .danmu-item {
+            position: absolute;
+            white-space: nowrap;
+            font-size: var(--danmu-font-size);
+            font-weight: 600;
+            padding: 10px 28px;
+            border-radius: 30px;
+            animation: danmuMove var(--danmu-speed) linear forwards;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
+            z-index: 20;
+            line-height: 1.4;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        @keyframes danmuMove {
+            from {
+                transform: translateX(100vw);
+            }
+            to {
+                transform: translateX(-100%);
+            }
+        }
+        .danmu-pink {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.95), rgba(244, 114, 182, 0.95));
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #fff;
+        }
+        .danmu-blue {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(96, 165, 250, 0.95));
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #fff;
+        }
+        .danmu-orange {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.95), rgba(251, 191, 36, 0.95));
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #fff;
+        }
+        .danmu-white {
+            background: #ffffff;
+            border-color: #333;
+            color: #000000;
+            text-shadow: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 照片轮播区域 */
+        .photo-section {
+            flex: 1;
+            min-height: 55vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            padding: 15px 40px;
+            position: relative;
+            z-index: 5;
+        }
+        .photo-frame {
+            flex: 1;
+            max-width: 32%;
+            aspect-ratio: 4/3;
+            border-radius: 25px;
+            overflow: hidden;
+            border: 5px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+            transition: all 0.8s ease;
+            background: rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.8s ease;
+        }
+        .photo-placeholder {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 24px;
+            text-align: center;
+        }
+
+        /* 底部三个模块 */
+        .modules-section {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding: 15px 30px;
+            position: relative;
+            z-index: 5;
+            flex-shrink: 0;
+        }
+        .module-card {
+            flex: 1;
+            max-width: 450px;
+            padding: 25px;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            min-height: 195px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .module-blessing {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .module-gacha {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .module-mailbox {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .module-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+        .module-icon {
+            font-size: 2.6rem;
+        }
+        .module-title {
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            color: #fff;
+        }
+        .module-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 90px;
+        }
+        .module-text {
+            font-size: 1.4rem;
+            font-weight: bold;
+            line-height: 1.6;
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+            opacity: 0.95;
+            transition: opacity 0.6s ease;
+            padding: 0 10px;
+        }
+        .module-text.fade-out {
+            opacity: 0;
+        }
+        .module-text.fade-in {
+            opacity: 0.95;
+        }
+
+        /* 状态栏 */
+        .status-bar {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            padding: 8px 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 50;
+        }
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .music-status {
+            margin-left: 10px;
+            padding-left: 10px;
+            border-left: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .music-status.playing::before {
+            content: '🎵 音乐播放中';
+        }
+
+        /* 左下角二维码 */
+        .qr-code {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            z-index: 60;
+            width: 160px;
+            height: 160px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            background: #ffffff;
+            padding: 6px;
+            object-fit: contain;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .qr-code:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.8);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        @media (max-width: 1400px) {
+            .title-text {
+                font-size: 2.8rem;
+            }
+            .school-logo {
+                height: 4rem;
+            }
+            .module-text {
+                font-size: 1.2rem;
+            }
+            .qr-code {
+                width: 140px;
+                height: 140px;
+                bottom: 18px;
+                left: 18px;
+            }
+        }
+        @media (max-width: 768px) {
+            .qr-code {
+                width: 110px;
+                height: 110px;
+                bottom: 12px;
+                left: 12px;
+                border-radius: 12px;
+                padding: 4px;
+            }
+            .title-text {
+                font-size: 1.8rem;
+            }
+            .modules-section {
+                gap: 16px;
+                padding: 10px 12px;
+                flex-wrap: wrap;
+            }
+            .module-card {
+                min-height: 140px;
+                padding: 16px;
+                max-width: 100%;
+                flex: 1 1 100%;
+            }
+            .module-text {
+                font-size: 1rem;
+            }
+            .photo-section {
+                padding: 10px 12px;
+                gap: 12px;
+                min-height: 30vh;
+                flex-wrap: wrap;
+            }
+            .photo-frame {
+                max-width: 100%;
+                flex: 1 1 100%;
+                aspect-ratio: 4/3;
+            }
+            .danmu-container {
+                height: 80px;
+                margin: 5px 10px;
+            }
+            .danmu-item {
+                font-size: 18px;
+                padding: 6px 16px;
+            }
+            .status-bar {
+                font-size: 10px;
+                padding: 4px 10px;
+                bottom: 6px;
+                right: 6px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ====== 音乐遮罩 ====== -->
+    <div class="music-overlay" id="musicOverlay" onclick="startMusic()">
+        <div class="music-icon">🎵</div>
+        <div class="music-text">毕业典礼即将开始</div>
+        <div class="music-hint">👆 点击任意位置播放背景音乐并开始</div>
+    </div>
+
+    <!-- ====== 星星背景 ====== -->
+    <div class="bg-decoration" id="stars"></div>
+
+    <!-- ====== 标题栏 ====== -->
+    <div class="title-container">
+        <img src="assets/photos/xiaohui.png" alt="上海市西郊学校校徽" class="school-logo" onerror="this.style.display='none'" />
+        <span class="title-text">上海市西郊学校</span>
+        <span style="width:25px;"></span>
+        <span class="title-text">🎓 2026届 中学毕业典礼 🎓</span>
+    </div>
+
+    <!-- ====== 弹幕区 ====== -->
+    <div class="danmu-container" id="danmuContainer"></div>
+
+    <!-- ====== 照片轮播 ====== -->
+    <div class="photo-section">
+        <div class="photo-frame" id="photo1"><div class="photo-placeholder">📸 毕业照片</div></div>
+        <div class="photo-frame" id="photo2"><div class="photo-placeholder">📸 美好回忆</div></div>
+        <div class="photo-frame" id="photo3"><div class="photo-placeholder">📸 青春时光</div></div>
+    </div>
+
+    <!-- ====== 底部三个模块 ====== -->
+    <div class="modules-section">
+        <div class="module-card module-blessing">
+            <div class="module-header"><span class="module-icon">💝</span><span class="module-title">毕业祝福语</span></div>
+            <div class="module-content"><div class="module-text" id="blessingText">正在加载祝福...</div></div>
+        </div>
+        <div class="module-card module-gacha">
+            <div class="module-header"><span class="module-icon">🎲</span><span class="module-title">真心话扭蛋</span></div>
+            <div class="module-content"><div class="module-text" id="gachaText">正在加载扭蛋...</div></div>
+        </div>
+        <div class="module-card module-mailbox">
+            <div class="module-header"><span class="module-icon">📬</span><span class="module-title">老师信箱</span></div>
+            <div class="module-content"><div class="module-text" id="mailboxText">正在加载寄语...</div></div>
+        </div>
+    </div>
+
+    <!-- ====== 左下角二维码 ====== -->
+    <img src="assets/photos/QRcode.png" alt="扫码关注" class="qr-code" id="qrCodeImg" onerror="this.style.display='none'" />
+
+    <!-- ====== 状态栏 ====== -->
+    <div class="status-bar">
+        <span class="status-dot"></span>
+        <span id="statusText">系统就绪</span>
+        <span class="music-status" id="musicStatus"></span>
+    </div>
+
+    <!-- ====== 背景音乐 ====== -->
+    <audio id="bgMusic" loop>
+        <source src="assets/music/background.mp3" type="audio/mpeg" />
+    </audio>
+
+    <!-- ============================================================ -->
+    <script>
+        // ========== 腾讯云开发配置 ==========
+        const CLOUDBASE_CONFIG = {
+            env: "graduation-d7g1sqnd5ddc7dc9c",
+            region: "ap-shanghai"
+        };
+
+        // ========== 预设弹幕（原始 15 条，含替换后的“考的全会 蒙的全对！💯”） ==========
+        const PRESET_DANMU_ORIGINAL = [
+            "我先溜啦！👋", "我爱你们！❤️", "考神附体！✨", "青春不散场！🎉",
+            "老师们辛苦了！🙏", "我们顶峰见！⛰️", "这次真的下课了。📚", "来日方长！！！🚀",
+            "考的全会 蒙的全对！💯", "后会有期！🤝", "毕业快乐！🎊", "前程似锦！🌟",
+            "不说再见！👋", "未来可期！🌈", "永远的高三！📖"
+        ];
+
+        // ========== 新增弹幕 ==========
+        // 包含：原有新增 + 旧版独有 + 新版新增 + 数据库75条弹幕
+        const EXTRA_DANMU = [
+            // ---------- 原有新增（保留） ----------
+            "江湖再见😏",
+            "🤗🫡🤩🤟🥳",
+            "高考落幕不是终点，而是我们人生全新的起点，愿各位前路坦荡，万事顺意，奔赴各自滚烫的山海o(〃＾▽＾〃)o ——猫人",
+            "ZeroNineee.",
+            "树是大地书写于天空的诗🌲—camellia.",
+            "黑皮体育生好帅！😍",
+            "愿此行终抵群星",
+            "毕业快乐！完结撒花！谢谢各位！感谢陪伴🥺我会想你们的😘",
+            "东风夜放花千树",
+            "待到山花烂漫时，她在丛中笑",
+            "最是人间留不住，朱颜辞镜花辞树",
+            "众里寻他千百度 蓦然回首 那人却在灯火阑珊处",
+            "祝岁岁平安，心想事成",
+            "'͜'",
+            "🎓+🗞=👩🏻‍🎓ᵒ͜͡ᵏᵎ⁾",
+            "愿此去前程似锦，再相逢依然如故",
+            "𝑩𝒓𝒊𝒈𝒉𝒕 𝒇𝒖𝒕𝒖𝒓𝒆｜前程似锦",
+            "LXY   愿平安",
+            "全新的阶段，要尽情去做想做的一切事",
+            "Of everyone around him telling him the way to go So he walks the world alone",
+            "相信自己，向着微光全力奔跑，敢为自己赌上全部",
+            "我们来日方长🥰",
+
+            // ---------- 旧版独有（保留） ----------
+            "ZETA-GU",
+            "嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻",
+
+            // ---------- 新版新增（8 条） ----------
+            "致永不逝去的青春🧐",
+            "我爱你们🥹",
+            "Cacher7",
+            "我喜欢话梅糖和德芙巧克力🤤",
+            "🖥️装机王师傅📞13671******",
+            "大爱西郊！😗💕",
+            "'//, ZETA WIN !",
+            "嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻嘻",
+
+            // ---------- 从数据库导出的 75 条弹幕（status: approved） ----------
+            "我们会灿烂在六月！",
+            "相信一切都是最好的安排！",
+            "叫妈妈",
+            "aaa装修师傅1397****364",
+            "顾雨菲加油",
+            "金依茜加油！",
+            "大地母亲保佑着我们",
+            "发这个真的看的到吗",
+            "我有一个江湖梦",
+            "等着吧，上海冠军赛fmvp来了",
+            "我从山中来，带着兰花草",
+            "兄弟们高考加油",
+            "读了9年西郊（笑），祝各位开心",
+            "已经阅读",
+            "为什么弹幕发不出去",
+            "新的起点",
+            "来自枫丹·德·芙宁娜的水神祝福，",
+            "芜湖芜湖哈哈哈",
+            "西郊永远是你的家",
+            "毕业快乐",
+            "业毕 囧囧囧",
+            "see u again",
+            "业毕 囧囧囧",
+            "九一的同学和老师们我爱你们！🌟",
+            "毕业快乐",
+            "我有一个江湖梦",
+            "毕业快乐！",
+            "。",
+            "沈老师帅爆了",
+            "所有尤弥尔的子民听令 我！毕！业！了！",
+            "毕业快乐",
+            "咕咕嘎嘎！",
+            "Viva la vita!",
+            "let‘s gooooo",
+            "最好的九一，我爱你们！！！",
+            "希望下次见面我们都能成为更好的我们！",
+            "我很强",
+            "待了9年了  感谢西郊  一路相伴  愿成为最好的我们",
+            "𝐁𝐫𝐢𝐠𝐡𝐭𝐞𝐫 𝐝𝐚𝐲𝐬 𝐚𝐡𝐞𝐚𝐝",
+            "毕业快乐",
+            "进击的毕业季",
+            "感谢校长的领导、老师的努力\\o/\\o/\\o/\\o/\\o/\\o/\\o/\\o/",
+            "大家天天开心",
+            "毕业快乐～～～！",
+            "(ﾟ⊿ﾟ)ﾂ",
+            "👁️👅👁️",
+            "长风破浪会有时，直挂云帆济沧海",
+            "boo",
+            "𝐁𝐫𝐢𝐠𝐡𝐭𝐞𝐫 𝐝𝐚𝐲𝐬 𝐚𝐡𝐞𝐚𝐝",
+            "西郊人 西郊魂 此生必做人上人",
+            "这么强？",
+            "尊敬我，崇拜我，为我铸造铜像，叫我……超高校级的希望吧",
+            "关关难过关关过，前路灿灿亦漫漫\n长风破浪会有时，直挂云帆济沧海",
+            "boo考9178分",
+            "尼尼孩孩夺冠了😭",
+            "祝大家越来越兮饉屛",
+            "前路明媚灿烂！",
+            "\"没什么是本来属于你的 所以失去时稍微难过一下就好\"",
+            "茶需慢慢摇，心急则味散",
+            "毕业快乐！",
+            "万物皆有裂痕，那是光照进来的地方",
+            "逆风方向更合适飞翔，我不怕千万人阻挡，只怕自己投降。",
+            "弱者坐待时机，强者制造时机。",
+            "人生为棋，我愿为卒，行动虽慢，可谁曾见我后退一步。",
+            "嘻嘻，我一定要玩开心啊",
+            "孙旭加油",
+            "SX  XZH ZYF 毕业快乐",
+            "再见了 不会再有的留堂作业\n再见了 我留给你毕业册的 最后一页",
+            "勇敢的你 站在这里 脸庞清瘦却骄傲",
+            "祝大家毕业快乐！",
+            "前程似锦 毕业快乐",
+            "毕业快乐😊",
+            "西郊nb😋",
+            "祝2026届西郊学子，毕业快乐！"
+        ];
+
+        // 合并所有预设弹幕
+        const PRESET_DANMU = PRESET_DANMU_ORIGINAL.concat(EXTRA_DANMU);
+
+        // ========== 预设100张照片 ==========
+        const PRESET_PHOTOS = [];
+        for (let i = 1; i <= 100; i++) {
+            const num = String(i).padStart(2, '0');
+            PRESET_PHOTOS.push(`assets/photos/pre${num}.jpg`);
+        }
+
+        // ========== 三模块数据 ==========
+        const BLESSINGS = [
+            "毕业快乐，愿你此去，桥都坚固，隧道都光明。",
+            "去成为你想成为的人，而不是别人期待的样子。",
+            "即使单枪匹马，也要勇敢无畏。",
+            "好好吃饭，好好睡觉，好好爱自己。",
+            "保持善良，保持棱角，保持对世界的好奇。",
+            "山顶的风景固然好看，但爬山的过程也很重要。",
+            "愿你的每一次选择，都让你离理想生活更近一步。",
+            "人生是旷野，不是轨道，尽情奔跑吧。",
+            "读书不是为了雄辩和驳斥，而是为了思考和权衡。",
+            "聚是一团火，散是满天星，各自发光。",
+            "愿你走出半生，归来仍是少年。",
+            "前路浩浩荡荡，万事尽可期待。",
+            "以梦为马，不负韶华。",
+            "乘风破浪，未来可期。",
+            "此去星辰大海，一路繁花相送。"
+        ];
+
+        const GACHA_QUESTIONS = [
+            "高中三年，有没有哪个瞬间让你尴尬到想立刻转学？",
+            "除了成绩单，你觉得自己高中三年最大的隐藏成就是什么？",
+            "大家偷偷传阅的小说或零食，最后都落到了哪位老师手里？",
+            "如果给你一次穿越回高一的机会，你最想修正哪件事？",
+            "上学迟到的路上，你编过最离谱的理由是什么？",
+            "有没有一种“老师的经典语录”，让你毕业了都忘不掉？",
+            "如果给老师们颁个“搞笑诺贝尔奖”，你会提名谁？",
+            "抛开成绩不谈，你觉得高中做的最“叛逆”的一件事是什么？",
+            "现在回头看看高一军训时的自己，你想对他说一句什么？",
+            "请用一句话证明你是哪个班的，但不许直接报班号。",
+            "高中三年你偷偷吃过最多的零食是什么？",
+            "哪位老师的板书最让你印象深刻？",
+            "课间十分钟你最喜欢做什么？",
+            "运动会上最让你热血沸腾的瞬间是？",
+            "晚自习时你偷偷传过的小纸条写了什么？"
+        ];
+
+        const TEACHER_MESSAGES = [
+            "【语文老师】你们是我带过最生动的一篇散文——形散而神不散。",
+            "【数学老师】人生不像数学题，没有唯一的标准答案。",
+            "【英语老师】Life is a verb, not a noun. 愿你们敢于说I can。",
+            "【物理老师】力的作用是相互的，爱也是。",
+            "【化学老师】愿你们的人生发生最绚烂的焰色反应。",
+            "【生物老师】勇敢去适应，去进化。",
+            "【历史老师】用行动书写属于自己的黄金时代。",
+            "【地理老师】找到属于自己的经纬度。",
+            "【政治老师】你的认知高度，真的能重塑你的世界。",
+            "【班主任】每一个你，都值得被期待。",
+            "【全体老师】愿你们眼里有光，心中有爱，脚下有路。",
+            "【老师寄语】毕业不是结束，而是新的开始。",
+            "【老师寄语】无论走多远，别忘了为什么出发。",
+            "【老师寄语】愿你们永远年轻，永远热泪盈眶。",
+            "【老师寄语】天高任鸟飞，海阔凭鱼跃。加油！"
+        ];
+
+        // ========== 全局变量 ==========
+        let cloudbaseApp = null,
+            cloudbaseDB = null;
+        let livePhotos = [];
+        let currentPhotoIndex = 0,
+            musicStarted = false;
+        let blessingIndex = 0,
+            gachaIndex = 0,
+            mailboxIndex = 0;
+
+        let loopDanmuList = [...PRESET_DANMU];
+        let addedDanmuSet = new Set(PRESET_DANMU);
+
+        // ========== 弹幕样式判断 ==========
+        function getDanmuStyle(text) {
+            // 白底黑字触发词：ZETA-GU 和 '//, ZETA WIN !
+            if (text === "ZETA-GU" || text === "'//, ZETA WIN !") {
+                return "danmu-white";
+            }
+            // 否则从粉、蓝、橙中随机
+            const styles = ["danmu-pink", "danmu-blue", "danmu-orange"];
+            return styles[Math.floor(Math.random() * styles.length)];
+        }
+
+        // ========== 发送一条弹幕 ==========
+        function sendDanmu(text, styleClass) {
+            const container = document.getElementById('danmuContainer');
+            const danmu = document.createElement('div');
+            danmu.className = `danmu-item ${styleClass}`;
+            danmu.textContent = text;
+            danmu.style.top = Math.random() * 70 + 'px';
+            danmu.style.animationDuration = (12 + Math.random() * 6) + 's';
+            container.appendChild(danmu);
+            setTimeout(() => danmu.remove(), 20000);
+        }
+
+        // ========== 弹幕循环 ==========
+        function initDanmuLoop() {
+            setInterval(() => {
+                if (loopDanmuList.length === 0) return;
+                const randomIndex = Math.floor(Math.random() * loopDanmuList.length);
+                const danmu = loopDanmuList[randomIndex];
+                sendDanmu(danmu, getDanmuStyle(danmu));
+            }, 2500);
+        }
+
+        // ========== 星星背景 ==========
+        function initStars() {
+            const container = document.getElementById('stars');
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                star.style.opacity = Math.random() * 0.5 + 0.3;
+                container.appendChild(star);
+            }
+        }
+
+        // ========== 照片轮播 ==========
+        function initPhotoSlideshow() {
+            updatePhotos();
+            setInterval(updatePhotos, 5000);
+        }
+
+        function updatePhotos() {
+            const allPhotos = [...PRESET_PHOTOS, ...livePhotos];
+            if (allPhotos.length === 0) return;
+            const photo1 = document.getElementById('photo1');
+            const photo2 = document.getElementById('photo2');
+            const photo3 = document.getElementById('photo3');
+            const idx1 = currentPhotoIndex % allPhotos.length;
+            const idx2 = (currentPhotoIndex + 1) % allPhotos.length;
+            const idx3 = (currentPhotoIndex + 2) % allPhotos.length;
+            if (allPhotos[idx1]) photo1.innerHTML = `<img src="${allPhotos[idx1]}" alt="毕业照片">`;
+            if (allPhotos[idx2]) photo2.innerHTML = `<img src="${allPhotos[idx2]}" alt="毕业照片">`;
+            if (allPhotos[idx3]) photo3.innerHTML = `<img src="${allPhotos[idx3]}" alt="毕业照片">`;
+            currentPhotoIndex = (currentPhotoIndex + 3) % Math.max(allPhotos.length, 1);
+        }
+
+        // ========== 底部三模块自动轮播 ==========
+        function initModuleAutoPlay() {
+            updateModuleContent('blessing', BLESSINGS);
+            updateModuleContent('gacha', GACHA_QUESTIONS);
+            updateModuleContent('mailbox', TEACHER_MESSAGES);
+
+            setInterval(() => {
+                blessingIndex = (blessingIndex + 1) % BLESSINGS.length;
+                updateModuleContent('blessing', BLESSINGS);
+            }, 3000);
+
+            setInterval(() => {
+                gachaIndex = (gachaIndex + 1) % GACHA_QUESTIONS.length;
+                updateModuleContent('gacha', GACHA_QUESTIONS);
+            }, 3000);
+
+            setInterval(() => {
+                mailboxIndex = (mailboxIndex + 1) % TEACHER_MESSAGES.length;
+                updateModuleContent('mailbox', TEACHER_MESSAGES);
+            }, 5000);
+        }
+
+        function updateModuleContent(moduleName, contentArray) {
+            const element = document.getElementById(moduleName + 'Text');
+            if (!element) return;
+            let idx = moduleName === 'blessing' ? blessingIndex :
+                moduleName === 'gacha' ? gachaIndex : mailboxIndex;
+            element.classList.add('fade-out');
+            setTimeout(() => {
+                element.textContent = contentArray[idx];
+                element.classList.remove('fade-out');
+                element.classList.add('fade-in');
+                setTimeout(() => element.classList.remove('fade-in'), 600);
+            }, 300);
+        }
+
+        // ========== 音乐启动 ==========
+        function startMusic() {
+            if (musicStarted) return;
+            const music = document.getElementById('bgMusic');
+            const overlay = document.getElementById('musicOverlay');
+            const musicStatus = document.getElementById('musicStatus');
+            music.volume = getComputedStyle(document.documentElement).getPropertyValue('--music-volume') || 0.3;
+            music.play().then(() => {
+                musicStarted = true;
+                overlay.classList.add('hidden');
+                musicStatus.classList.add('playing');
+            }).catch(e => {
+                console.log('音乐播放:', e);
+                overlay.classList.add('hidden');
+            });
+        }
+
+        // ========== 腾讯云开发 ==========
+        function initCloudBase() {
+            if (CLOUDBASE_CONFIG.env === '你的环境ID') {
+                document.getElementById('statusText').textContent = '演示模式 - 请配置腾讯云开发';
+                return;
+            }
+            try {
+                cloudbaseApp = cloudbase.init({
+                    env: CLOUDBASE_CONFIG.env,
+                    region: CLOUDBASE_CONFIG.region
+                });
+                const auth = cloudbaseApp.auth({ persistence: 'local' });
+                auth.anonymousAuthProvider().signIn().then(() => {
+                    cloudbaseDB = cloudbaseApp.database();
+                    document.getElementById('statusText').textContent = '腾讯云开发已连接';
+                    console.log('✅ 腾讯云开发连接成功');
+
+                    // 弹幕轮询
+                    setInterval(async () => {
+                        if (!cloudbaseDB) return;
+                        try {
+                            const res = await cloudbaseDB.collection('barrages')
+                                .where({ status: 'approved', displayed: false })
+                                .limit(20)
+                                .get();
+                            for (let doc of res.data) {
+                                const content = doc.content;
+                                if (!addedDanmuSet.has(content)) {
+                                    loopDanmuList.push(content);
+                                    addedDanmuSet.add(content);
+                                    console.log('新增循环弹幕:', content);
+                                    sendDanmu(content, getDanmuStyle(content));
+                                }
+                                await cloudbaseDB.collection('barrages').doc(doc._id).update({ displayed: true });
+                            }
+                        } catch (e) {
+                            console.error('轮询弹幕:', e);
+                        }
+                    }, 3000);
+
+                    // 照片轮询
+                    setInterval(async () => {
+                        if (!cloudbaseDB) return;
+                        try {
+                            const res = await cloudbaseDB.collection('photos')
+                                .where({ status: 'approved' })
+                                .limit(50)
+                                .get();
+                            let newPhotoCount = 0;
+                            for (let doc of res.data) {
+                                if (doc.url && !livePhotos.includes(doc.url)) {
+                                    livePhotos.push(doc.url);
+                                    newPhotoCount++;
+                                    console.log('轮询新增照片:', doc.url);
+                                }
+                            }
+                            if (newPhotoCount > 0) {
+                                updatePhotos();
+                            }
+                        } catch (e) {
+                            console.error('轮询照片:', e);
+                        }
+                    }, 5000);
+
+                }).catch(e => {
+                    console.error('云开发登录:', e);
+                    document.getElementById('statusText').textContent = '云开发连接';
+                });
+            } catch (e) {
+                console.error('云开发初始化:', e);
+                document.getElementById('statusText').textContent = '云开发连接';
+            }
+        }
+
+        // ========== DOM 就绪 ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            initStars();
+            initDanmuLoop();
+            initPhotoSlideshow();
+            initModuleAutoPlay();
+            initCloudBase();
+
+            document.getElementById('qrCodeImg').addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (this.style.transform === 'scale(1.6)') {
+                    this.style.transform = 'scale(1)';
+                    this.style.zIndex = '60';
+                } else {
+                    this.style.transform = 'scale(1.6)';
+                    this.style.zIndex = '100';
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1)';
+                        this.style.zIndex = '60';
+                    }, 2000);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

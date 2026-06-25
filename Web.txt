@@ -1,0 +1,9 @@
+屏幕展示端 xjxx-graduation-ceremony.netlify.app\index.html
+
+老师审核端 xjxx-graduation-ceremony.netlify.app\teacher.html
+
+学生上传端 xjxx-graduation-ceremony.netlify.app\student.html
+
+网站部署 https://www.netlify.com/
+
+腾讯云开发 https://tcb.cloud.tencent.com/
